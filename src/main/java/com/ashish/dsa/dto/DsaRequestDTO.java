@@ -13,6 +13,7 @@ public class DsaRequestDTO {
     private String topic;
     private String platform;
     private String problemUrl;
+    private String gfgUrl;
 
 
 }

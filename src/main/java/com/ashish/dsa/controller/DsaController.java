@@ -14,7 +14,7 @@ import java.util.List;
 @RequestMapping("/api/v1/dsa")
 public class DsaController {
 
-    DsaService dsaService;
+    private final DsaService dsaService;
 
     public DsaController(DsaService dsaService){
         this.dsaService = dsaService;
@@ -26,8 +26,8 @@ public class DsaController {
     }
 
     @GetMapping("/getallquestions")
-    public ResponseEntity<List<DsaResponseDTO>> getALlQuestions(){
-        return dsaService.getALlQuestions();
+    public ResponseEntity<List<DsaResponseDTO>> getAllQuestions(){
+        return dsaService.getAllQuestions();
     }
 
     @GetMapping("/getquestion/{id}")

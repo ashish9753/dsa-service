@@ -31,6 +31,7 @@ public class DsaEntiry {
     private String topic;
     private String platform;
     private String problemUrl;
+    private String gfgUrl;
 
     @CreationTimestamp
     private LocalDateTime createdAt;

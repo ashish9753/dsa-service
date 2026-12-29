@@ -8,8 +8,6 @@ import com.ashish.dsa.repository.DsaRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,18 +23,22 @@ public class DsaService {
     }
 
     public ResponseEntity<DsaResponseDTO> addQuestion(DsaRequestDTO dsaRequestDTO){
+        if (dsaRequestDTO.getTitle() == null || dsaRequestDTO.getTitle().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
 
-        DsaEntiry questiion = new DsaEntiry();
+        DsaEntiry question = new DsaEntiry();
 
-        questiion.setId(dsaRequestDTO.getId());
-        questiion.setDescription(dsaRequestDTO.getDescription());
-        questiion.setDifficulty(dsaRequestDTO.getDifficulty());
-        questiion.setPlatform(dsaRequestDTO.getPlatform());
-        questiion.setProblemUrl(dsaRequestDTO.getProblemUrl());
-        questiion.setTitle(dsaRequestDTO.getTitle());
-        questiion.setTopic(dsaRequestDTO.getTopic());
+        question.setId(null);
+        question.setDescription(dsaRequestDTO.getDescription());
+        question.setDifficulty(dsaRequestDTO.getDifficulty());
+        question.setPlatform(dsaRequestDTO.getPlatform());
+        question.setProblemUrl(dsaRequestDTO.getProblemUrl());
+        question.setGfgUrl(dsaRequestDTO.getGfgUrl());
+        question.setTitle(dsaRequestDTO.getTitle());
+        question.setTopic(dsaRequestDTO.getTopic());
 
-        DsaEntiry saved = dsaRepository.save(questiion);
+        DsaEntiry saved = dsaRepository.save(question);
 
         DsaResponseDTO response = new DsaResponseDTO();
 
@@ -45,6 +47,7 @@ public class DsaService {
         response.setId(saved.getId());
         response.setPlatform(saved.getPlatform());
         response.setProblemUrl(saved.getProblemUrl());
+        response.setGfgUrl(saved.getGfgUrl());
         response.setTitle(saved.getTitle());
         response.setTopic(saved.getTopic());
 
@@ -52,12 +55,8 @@ public class DsaService {
                 .body(response);
     }
 
-    public ResponseEntity<List<DsaResponseDTO>> getALlQuestions(){
+    public ResponseEntity<List<DsaResponseDTO>> getAllQuestions(){
         List<DsaEntiry> questions = dsaRepository.findAll();
-
-        if(questions.isEmpty()){
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
 
         List<DsaResponseDTO> response = new ArrayList<>();
 
@@ -70,6 +69,7 @@ public class DsaService {
             dto.setDifficulty(q.getDifficulty());
             dto.setPlatform(q.getPlatform());
             dto.setProblemUrl(q.getProblemUrl());
+            dto.setGfgUrl(q.getGfgUrl());
             dto.setTitle(q.getTitle());
 
             response.add(dto);
@@ -81,21 +81,23 @@ public class DsaService {
     }
 
     public ResponseEntity<DsaResponseDTO> getQuestion(Long id){
-        Optional<DsaEntiry> Question = dsaRepository.findById(id);
+        Optional<DsaEntiry> questionOptional = dsaRepository.findById(id);
 
-        if(Question.isEmpty()){
+        if(questionOptional.isEmpty()){
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
 
+        DsaEntiry question = questionOptional.get();
         DsaResponseDTO response = new DsaResponseDTO();
 
-        response.setId(Question.get().getId());
-        response.setTopic(Question.get().getTopic());
-        response.setDescription(Question.get().getDescription());
-        response.setDifficulty(Question.get().getDifficulty());
-        response.setPlatform(Question.get().getPlatform());
-        response.setProblemUrl(Question.get().getProblemUrl());
-        response.setTitle(Question.get().getTitle());
+        response.setId(question.getId());
+        response.setTopic(question.getTopic());
+        response.setDescription(question.getDescription());
+        response.setDifficulty(question.getDifficulty());
+        response.setPlatform(question.getPlatform());
+        response.setProblemUrl(question.getProblemUrl());
+        response.setGfgUrl(question.getGfgUrl());
+        response.setTitle(question.getTitle());
 
         return ResponseEntity.status(HttpStatus.OK)
                 .body(response);
@@ -127,7 +129,11 @@ public class DsaService {
             existQuestion.setProblemUrl(dsaRequestDTO.getProblemUrl());
         }
 
-        if (dsaRequestDTO.getTitle() != null) {
+        if (dsaRequestDTO.getGfgUrl() != null) {
+            existQuestion.setGfgUrl(dsaRequestDTO.getGfgUrl());
+        }
+
+        if (dsaRequestDTO.getTitle() != null && !dsaRequestDTO.getTitle().isBlank()) {
             existQuestion.setTitle(dsaRequestDTO.getTitle());
         }
 
@@ -144,6 +150,7 @@ public class DsaService {
         response.setDifficulty(saved.getDifficulty());
         response.setPlatform(saved.getPlatform());
         response.setProblemUrl(saved.getProblemUrl());
+        response.setGfgUrl(saved.getGfgUrl());
         response.setTitle(saved.getTitle());
         response.setTopic(saved.getTopic());
 
@@ -152,14 +159,14 @@ public class DsaService {
     }
 
     public ResponseEntity<String> deleteQuestion(Long id){
-        Optional<DsaEntiry> Question = dsaRepository.findById(id);
+        Optional<DsaEntiry> questionOptional = dsaRepository.findById(id);
 
-        if(Question.isEmpty()){
+        if(questionOptional.isEmpty()){
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Sorry User Not Found!!!");
+                    .body("Question not found. ID: " + id);
         }
 
-        DsaEntiry existQuestion = Question.get();
+        DsaEntiry existQuestion = questionOptional.get();
 
         dsaRepository.delete(existQuestion);
 
@@ -170,14 +177,15 @@ public class DsaService {
     public ResponseEntity<List<DsaResponseDTO>> filterQuestion(String topic, DsaEntiry.Difficulty difficulty){
 
         List<DsaEntiry> question;
+        boolean hasTopic = topic != null && !topic.isBlank();
 
-        if(topic != null && difficulty != null){
+        if(hasTopic && difficulty != null){
 
-            question = dsaRepository.findByTopicIgnoreCaseAndDifficulty(topic , difficulty);
+            question = dsaRepository.findByTopicIgnoreCaseAndDifficulty(topic.trim(), difficulty);
         }
 
-        else if(topic != null){
-            question = dsaRepository.findByTopicIgnoreCase(topic);
+        else if(hasTopic){
+            question = dsaRepository.findByTopicIgnoreCase(topic.trim());
         }
 
         else if(difficulty != null){
@@ -201,6 +209,7 @@ public class DsaService {
             dto.setDifficulty(q.getDifficulty());
             dto.setPlatform(q.getPlatform());
             dto.setProblemUrl(q.getProblemUrl());
+            dto.setGfgUrl(q.getGfgUrl());
 
             response.add(dto);
         }
